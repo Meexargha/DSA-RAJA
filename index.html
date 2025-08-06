@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSA-RAJA | AI Instructor</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+
+        :root {
+            --background: #101010;
+            --surface: #181818;
+            --primary-text: #F5F5F5;
+            --secondary-text: #A0A0A0;
+            --accent: #00AFFF;
+            --user-bubble: #006080;
+            --bot-bubble: #2C2C2C;
+            --error: #FF6B6B;
+            --font-family: 'Inter', sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--background);
+            color: var(--primary-text);
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .background-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(45deg, #101010, #001f2f, #101010, #2f001f);
+            background-size: 400% 400%;
+            animation: gradient-animation 15s ease infinite;
+            z-index: -1;
+        }
+
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .page-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease-in-out, visibility 0.5s ease-in-out;
+            transform: scale(0.98);
+        }
+
+        .page-container.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            animation: fade-in 0.5s ease-in-out forwards;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .login-container {
+            text-align: center;
+            padding: 40px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-container h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .login-container h1 span { color: var(--accent); }
+        .login-container p { color: var(--secondary-text); margin-bottom: 30px; }
+
+        #username-input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 1em;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: var(--primary-text);
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        #username-input:focus { border-color: var(--accent); }
+
+        #login-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            font-weight: 700;
+            background-color: var(--accent);
+            color: #101010;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        #login-btn:hover { background-color: #00CFFF; }
+
+        .chat-container {
+            width: 100%;
+            max-width: 750px;
+            height: 90vh;
+            max-height: 900px;
+            background-color: var(--surface);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #2a2a2a;
+        }
+
+        .chat-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #2a2a2a;
+            background: #252525;
+        }
+
+        .chat-header h1 { margin: 0; font-size: 1.5em; }
+        .chat-header h1 span { color: var(--accent); }
+
+        .chat-box {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .chat-box::-webkit-scrollbar { width: 6px; }
+        .chat-box::-webkit-scrollbar-track { background: transparent; }
+        .chat-box::-webkit-scrollbar-thumb { background-color: #444; border-radius: 3px; }
+
+        .message {
+            max-width: 90%;
+            padding: 14px 20px;
+            border-radius: 20px;
+            line-height: 1.6;
+            animation: message-pop-in 0.4s ease-out forwards;
+        }
+
+        @keyframes message-pop-in {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message p { margin: 0 0 10px; }
+        .message p:last-child { margin-bottom: 0; }
+        .message pre {
+            background-color: #111;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .message code { font-family: 'Courier New', Courier, monospace; }
+
+        .user-message {
+            background-color: var(--user-bubble);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+
+        .bot-message, .status-message {
+            background-color: var(--bot-bubble);
+            color: var(--primary-text);
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .status-message {
+            color: var(--secondary-text);
+            font-style: italic;
+        }
+
+        .error-message {
+            background-color: transparent;
+            color: var(--error);
+            border: 1px solid var(--error);
+            align-self: flex-start;
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            border-top: 1px solid #2a2a2a;
+            background-color: rgba(30, 30, 30, 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-input {
+            display: flex;
+            background-color: #2c2c2c;
+            border-radius: 12px;
+            padding: 5px;
+            border: 1px solid #444;
+            transition: border-color 0.2s;
+        }
+        .chat-input:focus-within { border-color: var(--accent); }
+
+        #user-input {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            padding: 10px 15px;
+            font-size: 1em;
+            color: var(--primary-text);
+            font-family: var(--font-family);
+            outline: none;
+        }
+
+        #send-btn {
+            background-color: var(--accent);
+            color: #101010;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.5em;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        #send-btn:hover { background-color: #00CFFF; }
+        #send-btn:active { transform: scale(0.9); }
+        #send-btn:disabled { background-color: #555; cursor: not-allowed; }
+
+    </style>
+</head>
+<body>
+    <div class="background-gradient"></div>
+    <div id="login-page" class="page-container visible">
+        <div class="login-container">
+            <h1>DSA<span>-</span>RAJA</h1>
+            <p>Your Personal AI Instructor for Data Structures & Algorithms</p>
+            <input type="text" id="username-input" placeholder="Enter your name...">
+            <button id="login-btn">Enter Chat</button>
+        </div>
+    </div>
+    <div id="chat-page" class="page-container">
+        <div class="chat-container">
+            <div class="chat-header"><h1>DSA<span>-</span>RAJA</h1></div>
+            <div class="chat-box" id="chat-box"></div>
+            <div class="chat-input-area">
+                <div class="chat-input">
+                    <input type="text" id="user-input" placeholder="Ask about arrays, sorting, etc...">
+                    <button id="send-btn" aria-label="Send Message">&rarr;</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const loginPage = document.getElementById('login-page');
+        const chatPage = document.getElementById('chat-page');
+        const usernameInput = document.getElementById('username-input');
+        const loginBtn = document.getElementById('login-btn');
+        
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        const API_KEY = "AIzaSyA_ijOR8cRE_tczt7LdDjr3vUxDKtJFM44";
+        
+        // --- CORRECTED URL ---
+        // This is the correct public API endpoint. The request goes directly to Google.
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${API_KEY}`;
+        
+        const systemInstruction = {
+            parts: [{ text: `You are a Data Structure Algorithm Instructor named DSA-RAJA. You ONLY answer questions about Data Structures and Algorithms. You must solve queries in the simplest way. If the user asks anything not related to DSA, you MUST reply rudely. Example: If a user asks, 'How are you?', you reply: 'You dumb fool, ask me a sensible question about algorithms!' Be creative with rude replies but always steer them back to DSA. For relevant questions, reply politely, using Markdown for formatting like **bold** text and \`\`\` for code blocks.` }]
+        };
+
+        let conversationHistory = [];
+
+        loginBtn.addEventListener('click', () => {
+            const username = usernameInput.value.trim();
+            if (username) {
+                loginPage.classList.remove('visible');
+                setTimeout(() => {
+                    chatPage.classList.add('visible');
+                    const welcomeMessage = `Hello, **${username}**. I am DSA-RAJA. Ask a relevant question, and do not waste my time.`;
+                    conversationHistory.push({ role: "model", parts: [{ text: welcomeMessage }] });
+                    appendMessage(welcomeMessage, 'bot-message');
+                    userInput.focus();
+                }, 500);
+            }
+        });
+
+        usernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loginBtn.click();
+        });
+
+        sendBtn.addEventListener('click', handleUserMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleUserMessage();
+        });
+
+        async function handleUserMessage() {
+            const userMessageText = userInput.value.trim();
+            if (userMessageText === '' || sendBtn.disabled) return;
+
+            setLoadingState(true);
+            appendMessage(userMessageText, 'user-message');
+            userInput.value = '';
+            
+            conversationHistory.push({ role: "user", parts: [{ text: userMessageText }] });
+            
+            await attemptToSendWithRetry(3);
+        }
+        
+        async function attemptToSendWithRetry(maxRetries, currentRetry = 0) {
+            let statusMessageElement = null;
+            try {
+                if (currentRetry > 0) {
+                    const waitTime = Math.pow(2, currentRetry);
+                    statusMessageElement = createMessageElement('status-message');
+                    statusMessageElement.innerHTML = `Server is busy. Retrying in ${waitTime} seconds...`;
+                    await new Promise(resolve => setTimeout(resolve, waitTime * 1000));
+                    statusMessageElement.remove();
+                }
+                
+                const botResponseText = await getBotResponse();
+                conversationHistory.push({ role: "model", parts: [{ text: botResponseText }] });
+                const botMessageElement = createMessageElement('bot-message');
+                await typeWriterEffect(botMessageElement, botResponseText);
+                setLoadingState(false);
+            } catch (error) {
+                console.error(`Attempt ${currentRetry + 1} failed:`, error);
+                
+                if (error.message.includes('overloaded') && currentRetry < maxRetries) {
+                    await attemptToSendWithRetry(maxRetries, currentRetry + 1);
+                } else {
+                    if (statusMessageElement) statusMessageElement.remove();
+                    conversationHistory.pop();
+                    const errorElement = createMessageElement('error-message');
+                    errorElement.innerHTML = `<strong>Error:</strong> ${error.message}`;
+                    setLoadingState(false);
+                }
+            }
+        }
+
+        async function getBotResponse() {
+            if (!API_KEY || !API_KEY.startsWith("AIzaSy")) {
+                throw new Error("API Key is missing or invalid. Please check the script.");
+            }
+            
+            const requestBody = { 
+                "contents": conversationHistory, 
+                "systemInstruction": systemInstruction 
+            };
+
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(requestBody)
+            });
+
+            if (response.status === 429 || response.status === 503) {
+                 throw new Error("The model is overloaded. Please try again later.");
+            }
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error.message || "API request failed.");
+            }
+
+            const data = await response.json();
+            const candidate = data.candidates?.[0];
+            
+            if (candidate?.finishReason !== "STOP" && candidate?.finishReason !== undefined) {
+                 return `I cannot provide a response to that request. (Reason: ${candidate.finishReason})`;
+            }
+
+            const text = candidate?.content?.parts?.[0]?.text;
+            if (!text) {
+                return "I received an empty response. Please try again.";
+            }
+            return text;
+        }
+        
+        function appendMessage(text, className) {
+            const messageElement = createMessageElement(className);
+            messageElement.innerHTML = marked.parse(text);
+            return messageElement;
+        }
+
+        function createMessageElement(className) {
+            const element = document.createElement('div');
+            element.classList.add('message', className);
+            chatBox.appendChild(element);
+            scrollToBottom();
+            return element;
+        }
+        
+        async function typeWriterEffect(element, text) {
+            const words = text.split(' ');
+            let renderedHTML = '';
+            for (let i = 0; i < words.length; i++) {
+                renderedHTML += words[i] + ' ';
+                element.innerHTML = marked.parse(renderedHTML);
+                scrollToBottom();
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+        }
+
+        function setLoadingState(isLoading) {
+            userInput.disabled = isLoading;
+            sendBtn.disabled = isLoading;
+        }
+
+        function scrollToBottom() {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
